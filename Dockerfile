@@ -7,6 +7,7 @@ RUN go mod download
 COPY . /src
 
 RUN xcaddy build \
+    --output /usr/bin/caddy \
     --with github.com/grafana/certmagic-gcs \
     --with github.com/insert-coin/proxy=/src
 
