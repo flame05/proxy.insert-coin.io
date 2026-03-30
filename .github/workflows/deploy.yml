@@ -1,4 +1,4 @@
-name: Deploy to Cloud Run
+name: Deploy to VM
 
 on:
   push:
@@ -6,7 +6,8 @@ on:
 
 env:
   REGION: europe-west1
-  SERVICE: proxy
+  ZONE: europe-west1-b
+  VM_NAME: proxy
   IMAGE: europe-west1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/proxy/proxy
 
 jobs:
@@ -37,18 +38,14 @@ jobs:
           docker push ${{ env.IMAGE }}:${{ github.sha }}
           docker push ${{ env.IMAGE }}:latest
 
-      - name: Deploy to Cloud Run
-        run: |
-          gcloud run deploy ${{ env.SERVICE }} \
-            --image=${{ env.IMAGE }}:${{ github.sha }} \
-            --region=${{ env.REGION }} \
-            --platform=managed \
-            --service-account=proxy-cloudrun@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com \
-            --set-secrets="REGISTRY_API_KEY=registry-api-key:latest,INVALIDATE_SECRET=caddy-invalidate-secret:latest" \
-            --set-env-vars="REGISTRY_API_URL=${{ secrets.REGISTRY_API_URL }},GCS_CERT_BUCKET=caddy-certs-insert-coindotio,CACHE_REFRESH_INTERVAL=5m" \
-            --memory=256Mi \
-            --cpu=1 \
-            --min-instances=0 \
-            --max-instances=5 \
-            --allow-unauthenticated \
-            --quiet
+      - name: Deploy to VM
+        uses: google-github-actions/ssh-compute@v1
+        with:
+          instance_name: ${{ env.VM_NAME }}
+          zone: ${{ env.ZONE }}
+          ssh_private_key: ${{ secrets.VM_SSH_KEY }}
+          command: |
+            sudo docker pull ${{ env.IMAGE }}:latest
+            cd /opt/proxy
+            sudo docker compose up -d --force-recreate --no-deps caddy
+            sudo docker image prune -f

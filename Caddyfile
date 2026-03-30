@@ -1,6 +1,6 @@
 {
 	storage gcs {
-		bucket-name {env.GCS_CERT_BUCKET}
+		bucket-name {$GCS_CERT_BUCKET}
 	}
 
 	on_demand_tls {
@@ -16,9 +16,9 @@ https:// {
 	}
 
 	registry_proxy {
-		registry_url {env.REGISTRY_API_URL}
-		registry_api_key {env.REGISTRY_API_KEY}
-		invalidate_secret {env.INVALIDATE_SECRET}
-		refresh_interval {env.CACHE_REFRESH_INTERVAL}
+		registry_url {$REGISTRY_API_URL}
+		registry_api_key {$REGISTRY_API_KEY}
+		invalidate_secret {$INVALIDATE_SECRET}
+		refresh_interval {$CACHE_REFRESH_INTERVAL}
 	}
 }

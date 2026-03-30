@@ -1,0 +1,15 @@
+services:
+  caddy:
+    image: europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/proxy/proxy:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "5556:5556"
+    env_file: .env
+    volumes:
+      - caddy_data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+volumes:
+  caddy_data:

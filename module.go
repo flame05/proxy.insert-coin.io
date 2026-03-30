@@ -248,7 +248,14 @@ func NewAskHandler(cache *DomainCache) http.Handler {
 			return
 		}
 
+		// Check local cache first
 		if entry := cache.Lookup(domain); entry != nil {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		// Cache miss — check registry API (also populates cache for next time)
+		if entry := cache.LookupFromAPI(r.Context(), domain); entry != nil {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
