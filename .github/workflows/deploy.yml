@@ -41,6 +41,10 @@ jobs:
           REGISTRY_API_KEY: ci-placeholder
           INVALIDATE_SECRET: ci-placeholder
           CACHE_REFRESH_INTERVAL: 5m
+          PAPERGUST_UPSTREAM: https://ci-placeholder.invalid
+          PAPERGUST_ASK_URL: https://ci-placeholder.invalid/api/v1/edge/domain-check
+          PAPERGUST_ASK_TOKEN: ci-placeholder
+          PAPERGUST_PROXY_SECRET: ci-placeholder
         run: |
           (cd tools && go build -o "$RUNNER_TEMP/caddy" ./caddy)
           "$RUNNER_TEMP/caddy" fmt Caddyfile | diff Caddyfile - || { echo "run: caddy fmt --overwrite Caddyfile"; exit 1; }

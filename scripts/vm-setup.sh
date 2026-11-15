@@ -79,23 +79,21 @@ https:// {
 		# status_listen 127.0.0.1:5557
 		# access_log on
 
-		# BEGIN papergust: uncomment and set the PAPERGUST_* variables in .env.
+		# BEGIN papergust: needs the PAPERGUST_* variables in .env.
 		# Every *.papergust.com name gets its own Let's Encrypt certificate
 		# here, once the app's ask endpoint says yes (50 per week for the
 		# whole papergust.com domain); see docs/adding-a-project.md for a
 		# wildcard certificate instead.
-		# backend papergust {
-		# 	upstream {$PAPERGUST_UPSTREAM}
-		# 	hosts papergust.com www.papergust.com *.papergust.com
-		# 	ask {$PAPERGUST_ASK_URL}
-		# 	ask_token {$PAPERGUST_ASK_TOKEN}
-		# 	secret_header X-Proxy-Secret {$PAPERGUST_PROXY_SECRET}
-		# 	real_ip_header X-Real-IP
-		# 	invalidate_secret {$PAPERGUST_INVALIDATE_SECRET}
-		# 	response_header_timeout 60s
-		# 	max_body 10MB
-		# 	health /api/v1/health
-		# }
+		backend papergust {
+			upstream {$PAPERGUST_UPSTREAM}
+			hosts papergust.com www.papergust.com *.papergust.com
+			ask {$PAPERGUST_ASK_URL}
+			ask_token {$PAPERGUST_ASK_TOKEN}
+			secret_header X-Proxy-Secret {$PAPERGUST_PROXY_SECRET}
+			real_ip_header X-Real-IP
+			response_header_timeout 60s
+			max_body 10MB
+		}
 		# END papergust
 	}
 }

@@ -15,46 +15,59 @@ import (
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
 )
 
-// The repo's Caddyfile (now with commented examples) must adapt to exactly
-// the production JSON: comments only.
+// The repo's Caddyfile minus the papergust backend block must adapt to
+// exactly the production JSON captured before the multi-backend change: the
+// registry route is untouched by adding a backend.
 func TestRepoCaddyfileMatchesProduction(t *testing.T) {
 	setEnv(t, productionEnv)
-	got := adaptFile(t, "Caddyfile")
+	src, err := os.ReadFile("Caddyfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := caddyconfig.GetAdapter("caddyfile").Adapt([]byte(stripPapergust(t, string(src))), nil)
+	if err != nil {
+		t.Fatalf("adapt: %v", err)
+	}
 	want, err := os.ReadFile(filepath.Join("testdata", "golden_caddyfile_production.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(bytes.TrimSpace(want), bytes.TrimSpace(got)) {
-		t.Errorf("repo Caddyfile differs from production\n%s", got)
+	var g, w any
+	if err := json.Unmarshal(got, &g); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(want, &w); err != nil {
+		t.Fatal(err)
+	}
+	gj, _ := json.Marshal(g)
+	wj, _ := json.Marshal(w)
+	if !bytes.Equal(gj, wj) {
+		t.Errorf("repo Caddyfile (without the papergust block) differs from production\n%s", got)
 	}
 }
 
-// uncommentPapergust enables the commented papergust block of a Caddyfile.
-func uncommentPapergust(t testing.TB, src string) string {
+// stripPapergust removes the papergust backend block of a Caddyfile.
+func stripPapergust(t testing.TB, src string) string {
 	var out []string
-	in := false
+	in, found := false, false
 	for _, line := range strings.Split(src, "\n") {
 		trim := strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(trim, "# BEGIN papergust"):
-			in = true
+			in, found = true, true
 			continue
 		case strings.HasPrefix(trim, "# END papergust"):
 			in = false
 			continue
 		}
-		if in {
-			if strings.HasPrefix(trim, "# backend") || strings.HasPrefix(trim, "# \t") || trim == "# }" {
-				line = strings.Replace(line, "# ", "", 1)
-			}
+		if !in {
+			out = append(out, line)
 		}
-		out = append(out, line)
 	}
-	res := strings.Join(out, "\n")
-	if !strings.Contains(res, "\n\t\tbackend papergust {") {
-		t.Fatal("papergust block not found / not uncommented")
+	if !found {
+		t.Fatal("papergust block not found")
 	}
-	return res
+	return strings.Join(out, "\n")
 }
 
 var papergustEnv = map[string]string{
@@ -72,7 +85,7 @@ func TestExampleCaddyfileWithPapergust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := uncommentPapergust(t, string(src))
+	body := string(src)
 	cfg, _, err := caddyconfig.GetAdapter("caddyfile").Adapt([]byte(body), nil)
 	if err != nil {
 		t.Fatalf("adapt: %v", err)
@@ -103,8 +116,8 @@ func TestExampleCaddyfileWithPapergust(t *testing.T) {
 		strings.Join(b.Hosts, " ") != "papergust.com www.papergust.com *.papergust.com" ||
 		b.Ask != papergustEnv["PAPERGUST_ASK_URL"] || b.AskToken != "ask-token-placeholder" ||
 		len(b.SecretHeaders) != 1 || b.SecretHeaders[0] != (HeaderValue{"X-Proxy-Secret", "proxy-secret-placeholder"}) ||
-		b.RealIPHeader != "X-Real-IP" || b.MaxBodyBytes != 10_000_000 || b.HealthPath != "/api/v1/health" ||
-		b.InvalidateSecret != "pg-invalidate-placeholder" || time.Duration(b.ResponseHeaderTimeout) != time.Minute {
+		b.RealIPHeader != "X-Real-IP" || b.MaxBodyBytes != 10_000_000 || b.HealthPath != "" ||
+		b.InvalidateSecret != "" || time.Duration(b.ResponseHeaderTimeout) != time.Minute {
 		t.Errorf("backend parsed wrong: %+v", b)
 	}
 
