@@ -10,6 +10,26 @@ services:
     volumes:
       - caddy_data:/data
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    # Liveness of the proxy process (registry_proxy status listener,
+    # loopback only inside the container). Registry or app outages do not
+    # make it unhealthy: restarting would not fix them.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5557/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    # Docker's default json-file log never rotates; on a 10 GB disk that
+    # eventually fills it.
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 
 volumes:
   caddy_data:

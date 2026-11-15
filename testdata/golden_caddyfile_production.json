@@ -1,0 +1,48 @@
+{
+  "storage": {
+    "bucket-name": "bucket-placeholder",
+    "module": "gcs"
+  },
+  "apps": {
+    "http": {
+      "servers": {
+        "srv0": {
+          "listen": [
+            ":443"
+          ],
+          "routes": [
+            {
+              "handle": [
+                {
+                  "handler": "registry_proxy",
+                  "invalidate_secret": "secret-placeholder",
+                  "refresh_interval": "5m",
+                  "registry_api_key": "key-placeholder",
+                  "registry_url": "https://registry.invalid"
+                }
+              ]
+            }
+          ],
+          "tls_connection_policies": [
+            {}
+          ]
+        }
+      }
+    },
+    "tls": {
+      "automation": {
+        "policies": [
+          {
+            "on_demand": true
+          }
+        ],
+        "on_demand": {
+          "permission": {
+            "endpoint": "http://localhost:5555/check-domain",
+            "module": "http"
+          }
+        }
+      }
+    }
+  }
+}

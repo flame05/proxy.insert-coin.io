@@ -1,0 +1,24 @@
+{
+	storage gcs {
+		bucket-name {$GCS_CERT_BUCKET}
+	}
+
+	on_demand_tls {
+		ask http://localhost:5555/check-domain
+	}
+
+	order registry_proxy before reverse_proxy
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+
+	registry_proxy {
+		registry_url {$REGISTRY_API_URL}
+		registry_api_key {$REGISTRY_API_KEY}
+		invalidate_secret {$INVALIDATE_SECRET}
+		refresh_interval {$CACHE_REFRESH_INTERVAL}
+	}
+}

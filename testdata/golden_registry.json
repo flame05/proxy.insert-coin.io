@@ -1,0 +1,358 @@
+{
+  "cases": [
+    {
+      "name": "get_with_hostile_and_custom_headers",
+      "upstream": {
+        "method": "GET",
+        "request_uri": "/some/path?q=1\u0026x=%2F\u0026y=a+b",
+        "host": "UPSTREAM",
+        "proto": "HTTP/1.1",
+        "header": {
+          "Accept": [
+            "text/html"
+          ],
+          "Accept-Encoding": [
+            "br"
+          ],
+          "Authorization": [
+            "Bearer abc"
+          ],
+          "Cookie": [
+            "a=b; c=d"
+          ],
+          "User-Agent": [
+            "golden/1.0"
+          ],
+          "X-Custom": [
+            "v1",
+            "v2"
+          ],
+          "X-Forwarded-For": [
+            "203.0.113.9, 127.0.0.1"
+          ],
+          "X-Forwarded-Host": [
+            "legacy.example.com"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Proxy-Secret": [
+            "forged"
+          ],
+          "X-Real-Ip": [
+            "198.51.100.7"
+          ],
+          "X-Tenant": [
+            "legacy.example.com"
+          ]
+        },
+        "body": ""
+      },
+      "status": 200,
+      "response_header": {
+        "Content-Length": [
+          "43"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "Set-Cookie": [
+          "s=1; Path=/; HttpOnly"
+        ],
+        "X-Upstream": [
+          "echo"
+        ]
+      },
+      "response_body": "upstream saw GET /some/path?q=1\u0026x=%2F\u0026y=a+b"
+    },
+    {
+      "name": "post_json_without_user_agent",
+      "upstream": {
+        "method": "POST",
+        "request_uri": "/api/items",
+        "host": "UPSTREAM",
+        "proto": "HTTP/1.1",
+        "header": {
+          "Accept-Encoding": [
+            "gzip"
+          ],
+          "Content-Length": [
+            "12"
+          ],
+          "Content-Type": [
+            "application/json"
+          ],
+          "X-Forwarded-For": [
+            "127.0.0.1"
+          ],
+          "X-Forwarded-Host": [
+            "legacy.example.com"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Tenant": [
+            "legacy.example.com"
+          ]
+        },
+        "body": "{\"name\":\"x\"}"
+      },
+      "status": 200,
+      "response_header": {
+        "Content-Length": [
+          "28"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "Set-Cookie": [
+          "s=1; Path=/; HttpOnly"
+        ],
+        "X-Upstream": [
+          "echo"
+        ]
+      },
+      "response_body": "upstream saw POST /api/items"
+    },
+    {
+      "name": "hop_by_hop_headers",
+      "upstream": {
+        "method": "GET",
+        "request_uri": "/hop",
+        "host": "UPSTREAM",
+        "proto": "HTTP/1.1",
+        "header": {
+          "Accept-Encoding": [
+            "gzip"
+          ],
+          "Te": [
+            "trailers"
+          ],
+          "Upgrade-Insecure-Requests": [
+            "1"
+          ],
+          "User-Agent": [
+            "golden/1.0"
+          ],
+          "X-Forwarded-For": [
+            "127.0.0.1"
+          ],
+          "X-Forwarded-Host": [
+            "legacy.example.com"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Tenant": [
+            "legacy.example.com"
+          ]
+        },
+        "body": ""
+      },
+      "status": 200,
+      "response_header": {
+        "Content-Length": [
+          "21"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "Set-Cookie": [
+          "s=1; Path=/; HttpOnly"
+        ],
+        "X-Upstream": [
+          "echo"
+        ]
+      },
+      "response_body": "upstream saw GET /hop"
+    },
+    {
+      "name": "target_with_base_path",
+      "upstream": {
+        "method": "GET",
+        "request_uri": "/p?z=1",
+        "host": "UPSTREAM",
+        "proto": "HTTP/1.1",
+        "header": {
+          "Accept-Encoding": [
+            "gzip"
+          ],
+          "User-Agent": [
+            "golden/1.0"
+          ],
+          "X-Forwarded-For": [
+            "127.0.0.1"
+          ],
+          "X-Forwarded-Host": [
+            "based.example.com"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Tenant": [
+            "based.example.com"
+          ]
+        },
+        "body": ""
+      },
+      "status": 200,
+      "response_header": {
+        "Content-Length": [
+          "23"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "Set-Cookie": [
+          "s=1; Path=/; HttpOnly"
+        ],
+        "X-Upstream": [
+          "echo"
+        ]
+      },
+      "response_body": "upstream saw GET /p?z=1"
+    },
+    {
+      "name": "upstream_status_passthrough",
+      "upstream": {
+        "method": "PUT",
+        "request_uri": "/created",
+        "host": "UPSTREAM",
+        "proto": "HTTP/1.1",
+        "header": {
+          "Accept-Encoding": [
+            "gzip"
+          ],
+          "Content-Length": [
+            "5"
+          ],
+          "Content-Type": [
+            "text/plain"
+          ],
+          "User-Agent": [
+            "golden/1.0"
+          ],
+          "X-Forwarded-For": [
+            "127.0.0.1"
+          ],
+          "X-Forwarded-Host": [
+            "legacy.example.com"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Tenant": [
+            "legacy.example.com"
+          ]
+        },
+        "body": "hello"
+      },
+      "status": 201,
+      "response_header": {
+        "Content-Length": [
+          "25"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "Set-Cookie": [
+          "s=1; Path=/; HttpOnly"
+        ],
+        "X-Upstream": [
+          "echo"
+        ]
+      },
+      "response_body": "upstream saw PUT /created"
+    },
+    {
+      "name": "lazy_registry_lookup",
+      "upstream": {
+        "method": "GET",
+        "request_uri": "/",
+        "host": "UPSTREAM",
+        "proto": "HTTP/1.1",
+        "header": {
+          "Accept-Encoding": [
+            "gzip"
+          ],
+          "User-Agent": [
+            "golden/1.0"
+          ],
+          "X-Forwarded-For": [
+            "127.0.0.1"
+          ],
+          "X-Forwarded-Host": [
+            "lazy.example.com"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Tenant": [
+            "lazy.example.com"
+          ]
+        },
+        "body": ""
+      },
+      "status": 200,
+      "response_header": {
+        "Content-Length": [
+          "18"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "Set-Cookie": [
+          "s=1; Path=/; HttpOnly"
+        ],
+        "X-Upstream": [
+          "echo"
+        ]
+      },
+      "response_body": "upstream saw GET /"
+    },
+    {
+      "name": "unknown_host",
+      "upstream": null,
+      "status": 502,
+      "response_header": {
+        "Content-Length": [
+          "17"
+        ],
+        "Content-Type": [
+          "text/plain; charset=utf-8"
+        ],
+        "Server": [
+          "Caddy"
+        ],
+        "X-Content-Type-Options": [
+          "nosniff"
+        ]
+      },
+      "response_body": "domain not found\n"
+    }
+  ],
+  "registry_lookup": {
+    "method": "GET",
+    "path": "/domains/lazy.example.com",
+    "api_key": "golden-key",
+    "user_agent": "Go-http-client/1.1"
+  }
+}

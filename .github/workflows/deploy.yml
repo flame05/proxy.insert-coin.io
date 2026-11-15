@@ -3,6 +3,7 @@ name: Deploy to VM
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 env:
@@ -12,7 +13,42 @@ env:
   IMAGE: europe-west1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/proxy/proxy
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: go vet
+        run: |
+          go vet ./...
+          (cd tools && go vet ./...)
+
+      - name: go test
+        run: go test -race -count=1 ./...
+
+      - name: Validate Caddyfile with the image's Caddy build
+        # tools/ builds Caddy 2.9.1 + certmagic-gcs v0.1.7 + this module, the
+        # same set as the Dockerfile. Placeholder values only.
+        env:
+          GCS_CERT_BUCKET: ci-placeholder
+          REGISTRY_API_URL: http://127.0.0.1:9
+          REGISTRY_API_KEY: ci-placeholder
+          INVALIDATE_SECRET: ci-placeholder
+          CACHE_REFRESH_INTERVAL: 5m
+        run: |
+          (cd tools && go build -o "$RUNNER_TEMP/caddy" ./caddy)
+          "$RUNNER_TEMP/caddy" fmt Caddyfile | diff Caddyfile - || { echo "run: caddy fmt --overwrite Caddyfile"; exit 1; }
+          "$RUNNER_TEMP/caddy" validate --config Caddyfile --adapter caddyfile
+
   deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     permissions:
@@ -40,13 +76,40 @@ jobs:
           docker push ${{ env.IMAGE }}:latest
 
       - name: Deploy to VM
+        # The image that is running now is tagged :previous on the VM before
+        # the new one starts, so a rollback is one command (docs/infrastructure.md).
+        # If the new container is not healthy within ~90 s it is rolled back
+        # automatically and the job fails.
         uses: google-github-actions/ssh-compute@v1
         with:
           instance_name: ${{ env.VM_NAME }}
           zone: ${{ env.ZONE }}
           ssh_private_key: ${{ secrets.VM_SSH_KEY }}
           command: |
-            sudo docker pull ${{ env.IMAGE }}:latest
+            set -eu
+            IMG=${{ env.IMAGE }}
             cd /opt/proxy
+            CID=$(sudo docker compose ps -q caddy || true)
+            if [ -n "$CID" ]; then
+              sudo docker tag "$(sudo docker inspect --format '{{.Image}}' "$CID")" "$IMG:previous"
+              echo "previous image tagged $IMG:previous"
+            fi
+            sudo docker pull "$IMG:${{ github.sha }}"
+            sudo docker tag "$IMG:${{ github.sha }}" "$IMG:latest"
             sudo docker compose up -d --force-recreate --no-deps caddy
+            healthy=0
+            for i in $(seq 1 30); do
+              sleep 3
+              if sudo docker compose exec -T caddy wget -q -O /dev/null http://127.0.0.1:5557/healthz 2>/dev/null; then healthy=1; break; fi
+            done
+            if [ "$healthy" != 1 ]; then
+              echo "new container not healthy; rolling back"
+              sudo docker compose logs --tail=50 caddy || true
+              if sudo docker image inspect "$IMG:previous" >/dev/null 2>&1; then
+                sudo docker tag "$IMG:previous" "$IMG:latest"
+                sudo docker compose up -d --force-recreate --no-deps caddy
+              fi
+              exit 1
+            fi
+            echo "healthy: ${{ github.sha }}"
             sudo docker image prune -f
