@@ -44,7 +44,10 @@ jobs:
         run: |
           (cd tools && go build -o "$RUNNER_TEMP/caddy" ./caddy)
           "$RUNNER_TEMP/caddy" fmt Caddyfile | diff Caddyfile - || { echo "run: caddy fmt --overwrite Caddyfile"; exit 1; }
-          "$RUNNER_TEMP/caddy" validate --config Caddyfile --adapter caddyfile
+          # adapt, not validate: validate provisions the GCS certificate storage,
+          # which needs Google credentials this job does not have. Provisioning of
+          # the module itself is covered by the Go tests.
+          "$RUNNER_TEMP/caddy" adapt --config Caddyfile --adapter caddyfile > /dev/null
 
   deploy:
     needs: test
