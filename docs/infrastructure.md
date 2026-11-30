@@ -143,7 +143,7 @@ initial setup; `.env.example` lists every name with placeholders.
 
 | Variable | Source |
 |----------|--------|
-| `REGISTRY_API_URL` | Secret Manager (`registry-api-url`) |
+| `REGISTRY_API_URL` | `https://registry-nfj5ea5zxa-ew.a.run.app` (the registry service URL; not a secret) |
 | `REGISTRY_API_KEY` | Secret Manager (`registry-api-key`) |
 | `INVALIDATE_SECRET` | Secret Manager (`caddy-invalidate-secret`) |
 | `GCS_CERT_BUCKET` | `caddy-certs-insert-coindotio` |

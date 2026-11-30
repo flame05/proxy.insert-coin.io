@@ -28,7 +28,7 @@ mkdir -p /opt/proxy
 
 echo "==> Writing .env from Secret Manager"
 cat > /opt/proxy/.env <<EOF
-REGISTRY_API_URL=$(gcloud secrets versions access latest --secret=registry-api-url)
+REGISTRY_API_URL=https://registry-nfj5ea5zxa-ew.a.run.app
 REGISTRY_API_KEY=$(gcloud secrets versions access latest --secret=registry-api-key)
 INVALIDATE_SECRET=$(gcloud secrets versions access latest --secret=caddy-invalidate-secret)
 GCS_CERT_BUCKET=caddy-certs-insert-coindotio
